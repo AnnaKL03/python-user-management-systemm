@@ -1,152 +1,44 @@
 
-APP_TITLE = "Система управления пользователями — списки и поиск"
+from validation import validate_age, validate_login, validate_role
+from user_service import add_user, find_user
+from reports import filter_users_by_role, get_oldest_user
+from utils import format_user
 
-# Список для хранения всех пользователей
-# Каждая запись имеет вид: [login, role, age]
 users = []
 
 while True:
-    print(f"\n{APP_TITLE}")
-    print("1 — Добавить пользователя")
-    print("2 — Показать всех пользователей")
-    print("3 — Найти пользователя по логину")
-    print("4 — Показать пользователей по роли")
-    print("5 — Показать пользователя с максимальным возрастом")
+    print("\n1 — Добавить пользователя")
+    print("2 — Показать пользователей")
+    print("3 — Найти по логину")
+    print("4 — Фильтр по роли")
+    print("5 — Максимальный возраст")
     print("0 — Выход")
+    choice = input("Выберите пункт: ").strip()
 
-    menu_choice = input("Выберите пункт: ").strip()
-
-    # 1. Добавление пользователя
-    if menu_choice == "1":
-        login = input("Введите логин: ").strip()
-        role = input(
-            "Введите роль (Администратор/Пользователь): "
-        ).strip()
-        age_text = input("Введите возраст: ").strip()
-
-        # Проверка заполнения всех полей
-        if not login or not role or not age_text:
-            print("Ошибка: все поля обязательны для заполнения.")
-
-        # Проверка допустимой роли
-        elif role != "Администратор" and role != "Пользователь":
-            print(
-                "Ошибка: допустимы роли "
-                "'Администратор' или 'Пользователь'."
-            )
-
-        # Проверка возраста
-        elif not age_text.isdigit():
-            print(
-                "Ошибка: возраст должен быть целым "
-                "неотрицательным числом."
-            )
-
+    if choice == "1":
+        login = input("Логин: ").strip()
+        role = input("Роль: ").strip()
+        age_text = input("Возраст: ").strip()
+        if not validate_login(login) or not validate_role(role) or not validate_age(age_text):
+            print("Ошибка: проверьте логин, роль и возраст.")
+        elif not add_user(users, login, role, int(age_text)):
+            print("Пользователь с указанным логином уже существует.")
         else:
-            age = int(age_text)
-
-            # Проверка уникальности логина
-            login_exists = False
-
-            for user in users:
-                if user[0] == login:
-                    login_exists = True
-                    break
-
-            # Добавление пользователя, если логин уникален
-            if login_exists:
-                print(
-                    "Пользователь с указанным логином "
-                    "уже существует."
-                )
-            else:
-                users.append([login, role, age])
-                print("Пользователь добавлен.")
-
-    # 2. Просмотр всех пользователей
-    elif menu_choice == "2":
-        if not users:
-            print("Список пользователей пуст.")
-        else:
-            print("\nСписок пользователей:")
-            print("Всего пользователей:", len(users))
-
-            for number, user in enumerate(users, start=1):
-                print(f"\nПользователь №{number}")
-                print("Логин:", user[0])
-                print("Роль:", user[1])
-                print("Возраст:", user[2])
-
-    # 3. Поиск пользователя по логину
-    elif menu_choice == "3":
-        search_login = input(
-            "Введите логин для поиска: "
-        ).strip()
-
-        found_user = None
-
-        # Линейный поиск по списку
+            print("Пользователь добавлен.")
+    elif choice == "2":
         for user in users:
-            if user[0] == search_login:
-                found_user = user
-                break
-
-        if found_user is None:
-            print("Пользователь не найден.")
-        else:
-            print("\nПользователь найден:")
-            print("Логин:", found_user[0])
-            print("Роль:", found_user[1])
-            print("Возраст:", found_user[2])
-
-    # 4. Фильтрация пользователей по роли
-    elif menu_choice == "4":
-        role_filter = input(
-            "Введите роль для фильтрации "
-            "(Администратор/Пользователь): "
-        ).strip()
-
-        filtered_users = []
-
-        # Отбор всех пользователей с указанной ролью
-        for user in users:
-            if user[1] == role_filter:
-                filtered_users.append(user)
-
-        if not filtered_users:
-            print("Пользователи с указанной ролью не найдены.")
-        else:
-            print("\nПользователи с ролью:", role_filter)
-
-            for number, user in enumerate(filtered_users, start=1):
-                print(f"\nПользователь №{number}")
-                print("Логин:", user[0])
-                print("Роль:", user[1])
-                print("Возраст:", user[2])
-
-    # 5. Поиск пользователя с максимальным возрастом
-    elif menu_choice == "5":
-        if not users:
-            print("Список пользователей пуст.")
-        else:
-            # Сначала считаем первого пользователя самым старшим
-            oldest_user = users[0]
-
-            # Сравниваем возраст остальных пользователей
-            for user in users[1:]:
-                if user[2] > oldest_user[2]:
-                    oldest_user = user
-
-            print("\nПользователь с максимальным возрастом:")
-            print("Логин:", oldest_user[0])
-            print("Роль:", oldest_user[1])
-            print("Возраст:", oldest_user[2])
-
-    # 0. Выход из программы
-    elif menu_choice == "0":
-        print("Работа программы завершена.")
+            print(format_user(user))
+    elif choice == "3":
+        user = find_user(users, input("Логин для поиска: ").strip())
+        print(format_user(user) if user else "Пользователь не найден.")
+    elif choice == "4":
+        role = input("Роль: ").strip()
+        for user in filter_users_by_role(users, role):
+            print(format_user(user))
+    elif choice == "5":
+        user = get_oldest_user(users)
+        print(format_user(user) if user else "Список пользователей пуст.")
+    elif choice == "0":
         break
-
-    # Обработка неправильного пункта меню
     else:
-        print("Ошибка: выберите существующий пункт меню.")
+        print("Предупреждение: выберите пункт меню от 0 до 5.")
