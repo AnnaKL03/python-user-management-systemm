@@ -1,4 +1,4 @@
-# TODO: test pre-commit  
+
 from validation import validate_age, validate_login, validate_role
 from user_service import add_user, find_user
 from reports import filter_users_by_role, get_oldest_user
