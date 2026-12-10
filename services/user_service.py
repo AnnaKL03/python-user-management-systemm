@@ -5,6 +5,7 @@ from database.database import get_connection
 
 ALLOWED_ROLES = ("Администратор", "Пользователь")
 
+
 # Создание хеша пароля
 def hash_password(password):
     salt = secrets.token_bytes(16)
