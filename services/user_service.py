@@ -150,7 +150,6 @@ def set_block_state(user_id, is_blocked, failed_attempts):
 
             return cursor.rowcount > 0
 
-
 def verify_password(password, stored_hash):
     try:
         salt_hex, digest_hex = stored_hash.split("$", 1)
