@@ -1,44 +1,87 @@
 
-from validation import validate_age, validate_login, validate_role
-from user_service import add_user, find_user
-from reports import filter_users_by_role, get_oldest_user
-from utils import format_user
+import gradio as gr
 
-users = []
+from ui.login_window import LoginWindow
+from ui.user_window import UserWindow
+from ui.admin_window import AdminWindow
 
-while True:
-    print("\n1 — Добавить пользователя")
-    print("2 — Показать пользователей")
-    print("3 — Найти по логину")
-    print("4 — Фильтр по роли")
-    print("5 — Максимальный возраст")
-    print("0 — Выход")
-    choice = input("Выберите пункт: ").strip()
 
-    if choice == "1":
-        login = input("Логин: ").strip()
-        role = input("Роль: ").strip()
-        age_text = input("Возраст: ").strip()
-        if not validate_login(login) or not validate_role(role) or not validate_age(age_text):
-            print("Ошибка: проверьте логин, роль и возраст.")
-        elif not add_user(users, login, role, int(age_text)):
-            print("Пользователь с указанным логином уже существует.")
-        else:
-            print("Пользователь добавлен.")
-    elif choice == "2":
-        for user in users:
-            print(format_user(user))
-    elif choice == "3":
-        user = find_user(users, input("Логин для поиска: ").strip())
-        print(format_user(user) if user else "Пользователь не найден.")
-    elif choice == "4":
-        role = input("Роль: ").strip()
-        for user in filter_users_by_role(users, role):
-            print(format_user(user))
-    elif choice == "5":
-        user = get_oldest_user(users)
-        print(format_user(user) if user else "Список пользователей пуст.")
-    elif choice == "0":
-        break
+def open_role_window(user):
+    """Открытие интерфейса в зависимости от роли пользователя."""
+
+    if user["role"] == "Администратор":
+        return AdminWindow(user).create_interface()
+
+    elif user["role"] == "Пользователь":
+        return UserWindow(user).create_interface()
+
     else:
-        print("Предупреждение: выберите пункт меню от 0 до 5.")
+        return gr.Markdown("Доступ запрещён!")
+
+
+def main():
+
+    with gr.Blocks(title="Система авторизации") as app:
+
+        gr.Markdown("# Система авторизации")
+
+        with gr.Column() as login_container:
+
+            username = gr.Textbox(
+                label="Логин",
+                placeholder="Введите логин"
+            )
+
+            password = gr.Textbox(
+                label="Пароль",
+                type="password",
+                placeholder="Введите пароль"
+            )
+
+            login_button = gr.Button("Войти")
+
+            message = gr.Markdown()
+
+        role_container = gr.Column(visible=False)
+
+        def login(login_value, password_value):
+
+            # Проверка пользователя через LoginWindow
+            user = LoginWindow.authenticate(
+                login_value,
+                password_value
+            )
+
+            if user:
+
+                if user["role"] in ["Администратор", "Пользователь"]:
+                    return (
+                        gr.update(visible=False),
+                        gr.update(visible=True),
+                        open_role_window(user),
+                        ""
+                    )
+
+            return (
+                gr.update(visible=True),
+                gr.update(visible=False),
+                None,
+                "Неверный логин или пароль!"
+            )
+
+        login_button.click(
+            fn=login,
+            inputs=[username, password],
+            outputs=[
+                login_container,
+                role_container,
+                role_container,
+                message
+            ]
+        )
+
+    app.launch(share=True)
+
+
+if __name__ == "__main__":
+    main()
