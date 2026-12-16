@@ -1,11 +1,10 @@
-
-from services.auth_service import authenticate_user
 from services.user_service import (
     create_user,
     get_user_by_login,
     unblock_user,
 )
 
+from services.auth_service import authenticate_user
 
 def test_successful_authentication(test_db):
     create_user(
@@ -70,16 +69,17 @@ def test_login_after_unblock(test_db):
 
     from database.database import get_connection
 
-    with get_connection() as conn, conn.cursor() as cursor:
-        cursor.execute(
-            """
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
                 UPDATE users
                 SET is_blocked = TRUE,
                     failed_attempts = 3
                 WHERE id = %s
                 """,
-            (user["id"],),
-        )
+                (user["id"],),
+            )
 
     unblock_user(user["id"])
 
