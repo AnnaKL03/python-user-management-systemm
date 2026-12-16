@@ -1,9 +1,9 @@
 
 import gradio as gr
 
+from ui.admin_window import AdminWindow
 from ui.login_window import LoginWindow
 from ui.user_window import UserWindow
-from ui.admin_window import AdminWindow
 
 
 def open_role_window(user):

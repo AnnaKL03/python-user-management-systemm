@@ -1,8 +1,8 @@
-import gradio as gr
 from pathlib import Path
 
+import gradio as gr
+
 from services.auth_service import authenticate_user
-from ui.captcha_widget import CaptchaWidget
 
 
 class LoginWindow:
